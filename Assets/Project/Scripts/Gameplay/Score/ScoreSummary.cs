@@ -20,7 +20,9 @@ namespace SelfBulletting.Gameplay.Score
         /// <summary>Points for what was left of the ball at the finish. Zero after a loss.</summary>
         public int HealthBonus { get; }
 
-        /// <summary>False in a mode without combo (the Hose): the final screen leaves the combo line out.</summary>
+        /// <summary>
+        /// False in a mode without any bonus (no combo tiers and no Hose bonus): the final screen leaves the combo line out.
+        /// </summary>
         public bool HasCombo { get; }
 
         public int Total => BasePoints + ComboBonus + HealthBonus;

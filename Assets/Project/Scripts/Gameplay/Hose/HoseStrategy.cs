@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using SelfBulletting.Gameplay.Ball;
+using SelfBulletting.Gameplay.Bonus;
 using SelfBulletting.Gameplay.Feedback;
 using SelfBulletting.Gameplay.Obstacles;
 using SelfBulletting.Gameplay.Presentation;
 using SelfBulletting.Gameplay.Scanning;
 using SelfBulletting.Gameplay.Score;
+using SelfBulletting.Gameplay.Shields;
 using SelfBulletting.Gameplay.Shot;
 using SelfBulletting.Gameplay.Strategies;
 using SelfBulletting.Infrastructure.Services.Audio;
@@ -20,7 +22,8 @@ namespace SelfBulletting.Gameplay.Hose
     /// stream of drops; lifting the finger stops the water and the next press opens it again at once. The path is checked
     /// after every fire that goes out and whenever the water stops. The turn ends when the way is open or the water has
     /// run out, once the last drops have landed and the last fires have sunk; the round then decides the win.
-    /// Fires put out together within the bonus window earn a bonus on top of their own points.
+    /// Fires put out together within the bonus window earn a bonus on top of their own points (<see cref="RoundBonus"/>).
+    /// A drop that hits an electric shield shocks the ball and interrupts the burst open at that moment.
     /// </summary>
     public sealed class HoseStrategy : IShotStrategy
     {
@@ -30,7 +33,8 @@ namespace SelfBulletting.Gameplay.Hose
         private readonly HoseStream _stream;
         private readonly HosePreview _preview;
         private readonly DropSplash _splash;
-        private readonly ExtinguishBurst _burst;
+        private readonly RoundBonus _bonus;
+        private readonly ElectricShock _shock;
         private readonly PathCheck _pathCheck;
         private readonly BallModel _ball;
         private readonly DangerFeedback _danger;
@@ -49,15 +53,16 @@ namespace SelfBulletting.Gameplay.Hose
         private float _elapsedSeconds;
 
         /// <param name="groundHeight">World height of the ground: the splashes spread over it.</param>
-        public HoseStrategy(HoseAim aim, HoseStream stream, HosePreview preview, DropSplash splash, ExtinguishBurst burst,
-            PathCheck pathCheck, BallModel ball, DangerFeedback danger, ScoreCounter score, GameViews views,
-            IAudioService audio, float groundHeight)
+        public HoseStrategy(HoseAim aim, HoseStream stream, HosePreview preview, DropSplash splash, RoundBonus bonus,
+            ElectricShock shock, PathCheck pathCheck, BallModel ball, DangerFeedback danger, ScoreCounter score,
+            GameViews views, IAudioService audio, float groundHeight)
         {
             _aim = aim;
             _stream = stream;
             _preview = preview;
             _splash = splash;
-            _burst = burst;
+            _bonus = bonus;
+            _shock = shock;
             _pathCheck = pathCheck;
             _ball = ball;
             _danger = danger;
@@ -85,9 +90,9 @@ namespace SelfBulletting.Gameplay.Hose
                 }
 
                 // The last fires may still be inside the window: they count before the round is decided.
-                if (_burst.TryCloseNow(out ExtinguishBurstResult lastBurst))
+                if (_bonus.TryCloseBurstNow(out BonusAward lastBurst))
                 {
-                    AwardBurst(lastBurst);
+                    ShowBurst(lastBurst);
                 }
             }
             finally
@@ -103,9 +108,9 @@ namespace SelfBulletting.Gameplay.Hose
         {
             // Closed before the drops fly, so a fire that goes out this frame never joins a burst whose window passed.
             _elapsedSeconds += deltaTime;
-            if (_burst.TryClose(_elapsedSeconds, out ExtinguishBurstResult burst))
+            if (_bonus.TryCloseBurst(_elapsedSeconds, out BonusAward burst))
             {
-                AwardBurst(burst);
+                ShowBurst(burst);
             }
 
             bool isAimed = _aim.TryAim(out Vector3 direction, out float rangeShare);
@@ -182,9 +187,22 @@ namespace SelfBulletting.Gameplay.Hose
                 _views.Hose.PlaySplash(center, new Vector3(center.x, _groundHeight, center.z), impact.DropRadius);
                 _audio.Play(SoundId.HoseSplash);
                 _splash.Apply(impact, _onExtinguished);
+                ShockIfShield(impact);
             }
 
             _views.Hose.ShowDrops(_stream.InFlight);
+        }
+
+        // After the splash: the fires this very drop put out belong to the burst it breaks.
+        private void ShockIfShield(DropImpact impact)
+        {
+            if (impact.IsOnGround || !_shock.TryShock(impact.Touched))
+            {
+                return;
+            }
+
+            _bonus.Interrupt();
+            ShowHealth(isForced: true);
         }
 
         private void Extinguish(Obstacle fire)
@@ -192,16 +210,14 @@ namespace SelfBulletting.Gameplay.Hose
             _hasFireGoneOut = true;
             _audio.Play(SoundId.Explode);
             Vector3 position = fire.transform.position;
-            _views.Score.ShowPoints(position, _score.AddObstacle());
-            _burst.Add(_elapsedSeconds, position);
+            _views.Score.ShowPoints(position, _score.AddObstacles(1));
+            _bonus.AddFire(_elapsedSeconds, position);
             SinkAsync(fire).Forget();
         }
 
-        private void AwardBurst(ExtinguishBurstResult burst)
+        private void ShowBurst(BonusAward burst)
         {
-            float multiplier = burst.Tier.Multiplier;
-            int bonus = _score.AddExtinguishBonus(burst.Fires, multiplier);
-            _views.Score.ShowCombo(burst.Center, multiplier, bonus);
+            _views.Score.ShowCombo(burst.Center, burst.Tier.Multiplier, burst.Points);
             _audio.Play(ComboSounds.ForLevel(burst.Tier.Level));
         }
 

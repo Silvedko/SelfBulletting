@@ -5,80 +5,57 @@ using UnityEngine;
 namespace SelfBulletting.Gameplay.Score
 {
     /// <summary>
-    /// Points for destroyed obstacles, with the multiplier of the highest combo tier a shot reaches,
-    /// plus a bonus at the finish for every percent of the ball that is left above the critical size.
-    /// A mode without combo tiers counts every obstacle at face value. The Hose instead adds a bonus for fires put out
-    /// together; it goes to the same combo line of the summary.
+    /// Adds up the points of a round: the base points of every destroyed obstacle, the bonuses paid on top of them and,
+    /// at the finish, a bonus for every percent of the ball that is left above the critical size. It decides no bonus
+    /// itself: the combo and the Hose bonus come from the round's <c>RoundBonus</c>.
     /// </summary>
     public sealed class ScoreCounter
     {
         private readonly ScoreSettings _settings;
-        private readonly ComboSettings _combo;
-        private readonly bool _hasExtinguishBonus;
+        private readonly bool _hasBonus;
 
         private int _destroyedObstacles;
         private int _basePoints;
         private int _comboBonus;
         private int _healthBonus;
 
-        /// <param name="hasExtinguishBonus">The mode pays a bonus for fires put out together, so the summary keeps the
-        /// combo line even without combo tiers.</param>
-        public ScoreCounter(ScoreSettings settings, ComboSettings combo, bool hasExtinguishBonus = false)
+        /// <param name="hasBonus">The mode pays a bonus (the combo or the Hose bonus), so the summary keeps the combo
+        /// line.</param>
+        public ScoreCounter(ScoreSettings settings, bool hasBonus = false)
         {
-            _settings = settings;
-            _combo = combo ?? ComboSettings.None;
-            _hasExtinguishBonus = hasExtinguishBonus;
+            _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _hasBonus = hasBonus;
         }
 
         public int PointsPerObstacle => _settings.PointsPerObstacle;
 
         public ScoreSummary Summary =>
-            new ScoreSummary(_destroyedObstacles, _basePoints, _comboBonus, _healthBonus,
-                _combo.HasTiers || _hasExtinguishBonus);
+            new ScoreSummary(_destroyedObstacles, _basePoints, _comboBonus, _healthBonus, _hasBonus);
 
-        public ShotScore AddShot(int destroyedObstacles)
+        /// <summary>Obstacles were destroyed: each counts at face value.</summary>
+        /// <returns>Their base points.</returns>
+        public int AddObstacles(int count)
         {
-            if (destroyedObstacles < 0)
+            if (count < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(destroyedObstacles), destroyedObstacles, "Cannot destroy a negative number of obstacles.");
+                throw new ArgumentOutOfRangeException(nameof(count), count, "Cannot destroy a negative number of obstacles.");
             }
 
-            float multiplier = GetMultiplier(destroyedObstacles);
-            int basePoints = destroyedObstacles * _settings.PointsPerObstacle;
-            int comboBonus = Mathf.RoundToInt(basePoints * (multiplier - ComboTiers.NoMultiplier));
-
-            _destroyedObstacles += destroyedObstacles;
-            _basePoints += basePoints;
-            _comboBonus += comboBonus;
-
-            return new ShotScore(destroyedObstacles, basePoints, comboBonus, multiplier, GetComboLevel(destroyedObstacles));
+            int points = count * _settings.PointsPerObstacle;
+            _destroyedObstacles += count;
+            _basePoints += points;
+            return points;
         }
 
-        /// <summary>The Hose puts the fires out one by one: every one counts on its own, never towards a combo.</summary>
-        /// <returns>The points for this obstacle.</returns>
-        public int AddObstacle()
+        /// <summary>A bonus on top of the base points: it goes to the combo line of the summary.</summary>
+        public void AddBonus(int points)
         {
-            _destroyedObstacles++;
-            _basePoints += _settings.PointsPerObstacle;
-            return _settings.PointsPerObstacle;
-        }
-
-        /// <summary>
-        /// The Hose put out <paramref name="fires"/> fires together. Their base points are already counted by
-        /// <see cref="AddObstacle"/>, so only what the multiplier adds on top goes to the combo bonus.
-        /// </summary>
-        /// <returns>The bonus.</returns>
-        public int AddExtinguishBonus(int fires, float multiplier)
-        {
-            if (fires < 0)
+            if (points < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(fires), fires, "Cannot put out a negative number of fires.");
+                throw new ArgumentOutOfRangeException(nameof(points), points, "A bonus cannot take points away.");
             }
 
-            int bonus = Mathf.RoundToInt(fires * _settings.PointsPerObstacle *
-                Mathf.Max(0f, multiplier - ComboTiers.NoMultiplier));
-            _comboBonus += bonus;
-            return bonus;
+            _comboBonus += points;
         }
 
         /// <param name="remainderPercent">What is left of the ball above the critical size, % of R0.</param>
@@ -88,10 +65,5 @@ namespace SelfBulletting.Gameplay.Score
             _healthBonus = Mathf.RoundToInt(Mathf.Max(0f, remainderPercent) * _settings.PointsPerRemainingPercent);
             return _healthBonus;
         }
-
-        public float GetMultiplier(int destroyedObstacles) => ComboTiers.GetMultiplier(_combo.Tiers, destroyedObstacles);
-
-        /// <summary>How many combo tiers the shot reached: 0 — none, 1 — the first one, and so on.</summary>
-        public int GetComboLevel(int destroyedObstacles) => ComboTiers.GetLevel(_combo.Tiers, destroyedObstacles);
     }
 }

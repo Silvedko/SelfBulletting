@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using SelfBulletting.Configs;
 using SelfBulletting.Configs.Modes;
 using SelfBulletting.Gameplay.Ball;
+using SelfBulletting.Gameplay.Bonus;
 using SelfBulletting.Gameplay.Feedback;
 using SelfBulletting.Gameplay.Finish;
 using SelfBulletting.Gameplay.Levels;
@@ -13,6 +14,7 @@ using SelfBulletting.Gameplay.Presentation.Null;
 using SelfBulletting.Gameplay.Rules;
 using SelfBulletting.Gameplay.Scanning;
 using SelfBulletting.Gameplay.Score;
+using SelfBulletting.Gameplay.Shields;
 using SelfBulletting.Gameplay.Strategies;
 using SelfBulletting.UI.Final;
 using UnityEngine;
@@ -31,6 +33,9 @@ namespace SelfBulletting.Gameplay
         [Tooltip("The level prefab is instantiated under this object.")]
         [SerializeField] private Transform _levelRoot;
 
+        [Tooltip("Placed on the level when the mode has electric shields. Needs an ElectricShield on its root.")]
+        [SerializeField] private ElectricShield _electricShieldPrefab;
+
         [Header("Views: optional, each must implement its interface")]
         [SerializeField] private MonoBehaviour _ballView;
         [SerializeField] private MonoBehaviour _shotView;
@@ -42,6 +47,7 @@ namespace SelfBulletting.Gameplay
         [SerializeField] private MonoBehaviour _levelView;
         [SerializeField] private MonoBehaviour _lobAimView;
         [SerializeField] private MonoBehaviour _hoseView;
+        [SerializeField] private MonoBehaviour _shockView;
 
         [Tooltip("Maps the finger to the ground for the slingshot pull. Must implement IScreenToGround.")]
         [SerializeField] private MonoBehaviour _screenToGround;
@@ -63,6 +69,8 @@ namespace SelfBulletting.Gameplay
             _views = CreateViews();
 
             GroundPath path = mode.Mode.UsesCurvedPath() ? _level.CreateCurvedPath() : _level.CreateStraightPath();
+            new ElectricShieldSpawner(_electricShieldPrefab, settings.Physics).Spawn(_level, path, mode.ElectricShields,
+                settings.Ball.StartRadius, ShieldPlacement.GetSeed(levelPrefab.name));
             _views.Level.Present(_level.StartPoint, _level.FinishPoint, path.FinishDirection, _level.ObstaclesRoot);
 
             var limits = new BallLimits(settings.Ball.StartRadius, mode.CriticalPercent);
@@ -70,11 +78,12 @@ namespace SelfBulletting.Gameplay
 
             var pathScanner = new PathScanner(settings.Physics);
             var pathCheck = new PathCheck(path, pathScanner, _ball);
-            var score = new ScoreCounter(mode.Score, mode.Combo, dependencies.Bonus.HasExtinguishBonus(mode.Mode));
+            var score = new ScoreCounter(mode.Score, dependencies.Bonus.HasBonus(mode.Mode));
+            var bonus = new RoundBonus(dependencies.Bonus, mode.Mode, score);
             var danger = new DangerFeedback(mode.Feedback, mode.CriticalPercent, dependencies.Vibration, dependencies.Audio);
             IScreenToGround screen = Resolve<IScreenToGround>(_screenToGround) ?? new NullScreenToGround();
             var strategies = new ShotStrategyFactory(dependencies, screen, _level, _ball, limits, pathScanner,
-                new ObstacleScanner(settings.Physics), pathCheck, danger, score, _views);
+                new ObstacleScanner(settings.Physics), pathCheck, danger, score, bonus, _views);
             var winSequence = new WinSequence(settings.Finish, _views, dependencies.Audio);
 
             _loop = new GameLoop(path, _ball, new RoundRules(limits), pathCheck, strategies.Create(mode), score,
@@ -115,6 +124,7 @@ namespace SelfBulletting.Gameplay
             _levelView = KeepIfImplements<ILevelView>(_levelView);
             _lobAimView = KeepIfImplements<ILobAimView>(_lobAimView);
             _hoseView = KeepIfImplements<IHoseView>(_hoseView);
+            _shockView = KeepIfImplements<IShockView>(_shockView);
             _screenToGround = KeepIfImplements<IScreenToGround>(_screenToGround);
         }
 
@@ -134,7 +144,8 @@ namespace SelfBulletting.Gameplay
             Resolve<IBallHealthView>(_healthView) ?? new NullBallHealthView(),
             Resolve<ILevelView>(_levelView) ?? new NullLevelView(),
             Resolve<ILobAimView>(_lobAimView) ?? new NullLobAimView(),
-            Resolve<IHoseView>(_hoseView) ?? new NullHoseView());
+            Resolve<IHoseView>(_hoseView) ?? new NullHoseView(),
+            Resolve<IShockView>(_shockView) ?? new NullShockView());
 
         private static TView Resolve<TView>(MonoBehaviour component) where TView : class =>
             component != null ? component as TView : null;

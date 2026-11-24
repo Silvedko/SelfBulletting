@@ -12,16 +12,19 @@ namespace SelfBulletting.Configs.Modes
         [SerializeField] private AimSettings _aim = new AimSettings();
         [SerializeField] private LobSettings _lob = new LobSettings();
         [SerializeField] private SlingshotSettings _slingshot = new SlingshotSettings();
+        [SerializeField] private ElectricShieldSettings _electricShields = new ElectricShieldSettings();
 
         public override GameMode Mode => GameMode.Slingshot;
         public AimSettings Aim => _aim;
         public LobSettings Lob => _lob;
         public SlingshotSettings Slingshot => _slingshot;
+        public override ElectricShieldSettings ElectricShields => _electricShields;
 
         protected override void OnValidate()
         {
             _lob.Validate();
             _slingshot.Validate();
+            _electricShields.Validate();
             base.OnValidate();
         }
     }

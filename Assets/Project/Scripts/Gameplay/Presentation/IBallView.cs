@@ -17,6 +17,9 @@ namespace SelfBulletting.Gameplay.Presentation
         /// <summary>0 — calm, 1 — the preview is at the critical size. Drives the pulsing.</summary>
         void SetDanger(float level);
 
+        /// <summary>An electric shield shocked the ball: a short flash of the ball itself.</summary>
+        void PlayShock();
+
         /// <summary>One hop towards the finish.</summary>
         UniTask HopAsync(Vector3 groundPoint, float height, float durationSeconds, CancellationToken cancellationToken);
     }

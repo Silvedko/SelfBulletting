@@ -21,6 +21,9 @@ namespace SelfBulletting.Infrastructure.Services.Audio
 
         // Hose mode: the stream loops while the water flows, every drop splashes where it hits.
         HoseStream,
-        HoseSplash
+        HoseSplash,
+
+        // An electric shield shocked the ball: the crack of the discharge with a short hum.
+        Shock
     }
 }

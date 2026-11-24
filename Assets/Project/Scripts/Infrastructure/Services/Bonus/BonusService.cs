@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SelfBulletting.Configs;
 using SelfBulletting.Gameplay.Modes;
 
@@ -16,17 +17,26 @@ namespace SelfBulletting.Infrastructure.Services.Bonus
             _modes = modes ?? throw new ArgumentNullException(nameof(modes));
         }
 
-        public bool HasExtinguishBonus(GameMode mode) => GetSettings(mode).HasTiers;
+        public bool HasBonus(GameMode mode) => HasShotCombo(mode) || HasExtinguishBonus(mode);
 
-        public float GetExtinguishWindowSeconds(GameMode mode) => GetSettings(mode).WindowSeconds;
+        public bool HasShotCombo(GameMode mode) => GetCombo(mode).HasTiers;
 
-        public BonusTier GetExtinguishBonus(GameMode mode, int fires)
+        public BonusTier GetShotCombo(GameMode mode, int obstacles) => GetTier(GetCombo(mode).Tiers, obstacles);
+
+        public bool HasExtinguishBonus(GameMode mode) => GetExtinguishBonus(mode).HasTiers;
+
+        public float GetExtinguishWindowSeconds(GameMode mode) => GetExtinguishBonus(mode).WindowSeconds;
+
+        public BonusTier GetExtinguishBonus(GameMode mode, int fires) => GetTier(GetExtinguishBonus(mode).Tiers, fires);
+
+        private static BonusTier GetTier(IReadOnlyList<ComboTier> tiers, int count)
         {
-            ExtinguishBonusSettings settings = GetSettings(mode);
-            int level = ComboTiers.GetLevel(settings.Tiers, fires);
-            return level == 0 ? BonusTier.None : new BonusTier(ComboTiers.GetMultiplier(settings.Tiers, fires), level);
+            int level = ComboTiers.GetLevel(tiers, count);
+            return level == 0 ? BonusTier.None : new BonusTier(ComboTiers.GetMultiplier(tiers, count), level);
         }
 
-        private ExtinguishBonusSettings GetSettings(GameMode mode) => _modes.Get(mode).ExtinguishBonus;
+        private ComboSettings GetCombo(GameMode mode) => _modes.Get(mode).Combo;
+
+        private ExtinguishBonusSettings GetExtinguishBonus(GameMode mode) => _modes.Get(mode).ExtinguishBonus;
     }
 }

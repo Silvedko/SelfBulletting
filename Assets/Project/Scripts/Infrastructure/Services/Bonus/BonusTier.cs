@@ -1,6 +1,6 @@
 namespace SelfBulletting.Infrastructure.Services.Bonus
 {
-    /// <summary>The bonus tier a burst reached: its multiplier and how many tiers it passed.</summary>
+    /// <summary>The bonus tier a shot or a burst reached: its multiplier and how many tiers it passed.</summary>
     public readonly struct BonusTier
     {
         public BonusTier(float multiplier, int level)

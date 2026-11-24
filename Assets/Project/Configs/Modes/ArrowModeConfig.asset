@@ -50,3 +50,9 @@ MonoBehaviour:
     _rangeHalfPeriodSeconds: 1.5
     _shotCostPercent: 15
     _damageRadiusPercent: 100
+  _electricShields:
+    _count: 3
+    _damagePercent: 5
+    _pathClearance: 0.5
+    _endClearRadius: 2.5
+    _spacing: 1

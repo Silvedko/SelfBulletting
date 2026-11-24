@@ -18,6 +18,10 @@ namespace SelfBulletting.Gameplay.Presentation.Null
         {
         }
 
+        public void PlayShock()
+        {
+        }
+
         public UniTask HopAsync(Vector3 groundPoint, float height, float durationSeconds, CancellationToken cancellationToken) =>
             UniTask.CompletedTask;
     }

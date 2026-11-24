@@ -26,6 +26,9 @@ namespace SelfBulletting.Configs.Modes
         /// <summary>Bonus for fires put out together; none unless the mode puts fires out one by one (the Hose).</summary>
         public virtual ExtinguishBonusSettings ExtinguishBonus => ExtinguishBonusSettings.None;
 
+        /// <summary>Electric shields on the field; none unless the mode aims over the field (not Classic).</summary>
+        public virtual ElectricShieldSettings ElectricShields => ElectricShieldSettings.None;
+
         protected virtual void OnValidate()
         {
             _feedback.Validate(CriticalPercent);

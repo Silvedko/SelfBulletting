@@ -3,6 +3,7 @@ using SelfBulletting.Configs;
 using SelfBulletting.Configs.Modes;
 using SelfBulletting.Gameplay.Aim;
 using SelfBulletting.Gameplay.Ball;
+using SelfBulletting.Gameplay.Bonus;
 using SelfBulletting.Gameplay.Feedback;
 using SelfBulletting.Gameplay.Hose;
 using SelfBulletting.Gameplay.Levels;
@@ -10,10 +11,12 @@ using SelfBulletting.Gameplay.Obstacles;
 using SelfBulletting.Gameplay.Presentation;
 using SelfBulletting.Gameplay.Scanning;
 using SelfBulletting.Gameplay.Score;
+using SelfBulletting.Gameplay.Shields;
 using SelfBulletting.Gameplay.Shot;
 using SelfBulletting.Infrastructure.Services.Audio;
-using SelfBulletting.Infrastructure.Services.Bonus;
 using SelfBulletting.Infrastructure.Services.Input;
+using SelfBulletting.Infrastructure.Services.Vibration;
+using UnityEngine;
 
 namespace SelfBulletting.Gameplay.Strategies
 {
@@ -25,7 +28,7 @@ namespace SelfBulletting.Gameplay.Strategies
     {
         private readonly IInputService _input;
         private readonly IAudioService _audio;
-        private readonly IBonusService _bonus;
+        private readonly IVibrationService _vibration;
         private readonly IScreenToGround _screen;
         private readonly Level _level;
         private readonly BallModel _ball;
@@ -35,15 +38,16 @@ namespace SelfBulletting.Gameplay.Strategies
         private readonly PathCheck _pathCheck;
         private readonly DangerFeedback _danger;
         private readonly ScoreCounter _score;
+        private readonly RoundBonus _bonus;
         private readonly GameViews _views;
 
         public ShotStrategyFactory(GameDependencies dependencies, IScreenToGround screen, Level level, BallModel ball,
             BallLimits limits, PathScanner pathScanner, ObstacleScanner obstacleScanner, PathCheck pathCheck,
-            DangerFeedback danger, ScoreCounter score, GameViews views)
+            DangerFeedback danger, ScoreCounter score, RoundBonus bonus, GameViews views)
         {
             _input = dependencies.Input;
             _audio = dependencies.Audio;
-            _bonus = dependencies.Bonus;
+            _vibration = dependencies.Vibration;
             _screen = screen;
             _level = level;
             _ball = ball;
@@ -53,6 +57,7 @@ namespace SelfBulletting.Gameplay.Strategies
             _pathCheck = pathCheck;
             _danger = danger;
             _score = score;
+            _bonus = bonus;
             _views = views;
         }
 
@@ -108,18 +113,29 @@ namespace SelfBulletting.Gameplay.Strategies
             var preview = new HosePreview(_pathScanner, size, CreateHighlight(), _views.LobAim, hose.PreviewSegments);
             var splash = new DropSplash(_obstacleScanner, _level, size, new HitCounter<Obstacle>(hose.HitsToExtinguish));
             var aim = new HoseAim(_input, _screen, new SlingshotPull(config.Slingshot));
-            var burst = new ExtinguishBurst(_bonus, config.Mode);
 
             _views.Hose.Prepare(hose.MaxDropsInFlight);
-            return new HoseStrategy(aim, stream, preview, splash, burst, _pathCheck, _ball, _danger, _score, _views,
-                _audio, _level.StartPoint.y);
+            return new HoseStrategy(aim, stream, preview, splash, _bonus, CreateShock(config), _pathCheck, _ball, _danger,
+                _score, _views, _audio, _level.StartPoint.y);
         }
 
         private IShotStrategy CreateReleasedShot(ShotModeConfig config, ShotEconomy economy, IShotAiming aim)
         {
             var cascade = new ObstacleCascade(_obstacleScanner, _level, config.Infection, _audio);
-            return new ReleasedShotStrategy(_level, _ball, economy, aim, cascade, _score, _views, _audio);
+            return new ReleasedShotStrategy(_level, _ball, economy, aim, cascade, CreateShock(config), _score, _bonus,
+                _views, _audio);
         }
+
+        private ElectricShock CreateShock(ModeConfig config)
+        {
+            ElectricShieldSettings shields = config.ElectricShields;
+            var feedback = new ShockFeedback(_audio, _vibration, shields.VibrationMs, shields.VibrationMinIntervalSeconds,
+                GetUnscaledTime);
+            return new ElectricShock(_level, _ball, _obstacleScanner, shields.DamagePercent, _level.StartPoint, _views,
+                feedback);
+        }
+
+        private static float GetUnscaledTime() => Time.unscaledTime;
 
         private ShotEconomy CreateEconomy(ShotModeConfig config) => new ShotEconomy(_limits, config.Shot);
 

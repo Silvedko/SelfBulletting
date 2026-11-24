@@ -150,6 +150,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SelfBulletting.Runtime::SelfBulletting.Gameplay.GameEntryPoint
   _finalScreen: {fileID: 1460860853}
   _levelRoot: {fileID: 1164644059}
+  _electricShieldPrefab: {fileID: 4183220571904512004, guid: 64ee6eefd04b4a208777adf3a5a7d4a7, type: 3}
   _ballView: {fileID: 1337041557}
   _shotView: {fileID: 1329309481}
   _pathView: {fileID: 1678784414}
@@ -160,6 +161,7 @@ MonoBehaviour:
   _levelView: {fileID: 531968231}
   _lobAimView: {fileID: 1246075086}
   _hoseView: {fileID: 1834766799}
+  _shockView: {fileID: 1062891258}
   _screenToGround: {fileID: 1537586092}
 --- !u!4 &27236227
 Transform:
@@ -3634,6 +3636,7 @@ Transform:
   - {fileID: 628023627}
   - {fileID: 1246075085}
   - {fileID: 1834766798}
+  - {fileID: 1062891257}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &628023626
@@ -5067,6 +5070,72 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1051476525}
   m_CullTransparentMesh: 1
+--- !u!1 &1062891256
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1062891257}
+  - component: {fileID: 1062891258}
+  m_Layer: 0
+  m_Name: ShockView
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1062891257
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1062891256}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 606156314}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1062891258
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1062891256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbe92be871ead7d49a4b72956ed6b251, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SelfBulletting.Runtime::SelfBulletting.Views.Shock.ShockView
+  _boltMaterial: {fileID: 2100000, guid: d3f0c3d3e549b194cbd7d62762842b1d, type: 2}
+  _flashMaterial: {fileID: 2100000, guid: ad081259136079349906229f99d71d8b, type: 2}
+  _flashMesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  _camera: {fileID: 1537586089}
+  _poolSize: 6
+  _seed: 20261124
+  _style:
+    _coreColor: {r: 1, g: 1, b: 1, a: 1}
+    _haloColor: {r: 0.25, g: 0.55, b: 1, a: 0.9}
+    _width: 0.4
+    _kinks: 8
+    _jitterShare: 0.15
+    _maxJitter: 0.5
+    _branchCount: 3
+    _branchKinks: 3
+    _branchLengthShare: 0.3
+    _branchWidth: 0.2
+    _durationSeconds: 0.22
+    _reshapeSeconds: 0.05
+    _flickerDip: 0.35
+    _sourceFlashSize: 1.6
+    _strikeFlashSize: 2.2
 --- !u!1 &1076469775
 GameObject:
   m_ObjectHideFlags: 0
@@ -5591,6 +5660,8 @@ MonoBehaviour:
     _criticalPulsesPerSecond: 6
     _sizeAmplitude: 0.08
     _flashColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+  _shockColor: {r: 0.45, g: 0.78, b: 1, a: 1}
+  _shockFlashSeconds: 0.25
 --- !u!4 &1337041558
 Transform:
   m_ObjectHideFlags: 0

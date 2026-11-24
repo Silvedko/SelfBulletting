@@ -49,3 +49,9 @@ MonoBehaviour:
       _multiplier: 2
     - _minObstacles: 5
       _multiplier: 3
+  _electricShields:
+    _count: 3
+    _damagePercent: 1
+    _pathClearance: 0.5
+    _endClearRadius: 2.5
+    _spacing: 1

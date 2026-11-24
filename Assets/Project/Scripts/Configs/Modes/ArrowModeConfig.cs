@@ -11,14 +11,17 @@ namespace SelfBulletting.Configs.Modes
     {
         [SerializeField] private LobSettings _lob = new LobSettings();
         [SerializeField] private ArrowSettings _arrow = new ArrowSettings();
+        [SerializeField] private ElectricShieldSettings _electricShields = new ElectricShieldSettings();
 
         public override GameMode Mode => GameMode.Arrow;
         public LobSettings Lob => _lob;
         public ArrowSettings Arrow => _arrow;
+        public override ElectricShieldSettings ElectricShields => _electricShields;
 
         protected override void OnValidate()
         {
             _lob.Validate();
+            _electricShields.Validate();
             base.OnValidate();
         }
     }

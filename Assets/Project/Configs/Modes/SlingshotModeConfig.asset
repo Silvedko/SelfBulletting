@@ -48,3 +48,9 @@ MonoBehaviour:
   _slingshot:
     _deadZoneScreenShare: 0.05
     _fullPullScreenShare: 0.4
+  _electricShields:
+    _count: 3
+    _damagePercent: 5
+    _pathClearance: 0.5
+    _endClearRadius: 2.5
+    _spacing: 1

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using SelfBulletting.Gameplay.Obstacles;
 using SelfBulletting.Gameplay.Paths;
+using SelfBulletting.Gameplay.Shields;
 using UnityEngine;
 
 namespace SelfBulletting.Gameplay.Levels
@@ -8,7 +9,8 @@ namespace SelfBulletting.Gameplay.Levels
     /// <summary>
     /// Layout of the level in the Game scene: start (bottom-left), finish (top-right), the obstacles between them and,
     /// for the curved levels of the aim modes, the waypoints of the path. Obstacles and waypoints are placed by the
-    /// editor generator under <see cref="ObstaclesRoot"/> and the path root.
+    /// editor generator under <see cref="ObstaclesRoot"/> and the path root. Electric shields are added at the start
+    /// of the round by the mode.
     /// </summary>
     public sealed class Level : MonoBehaviour
     {
@@ -26,6 +28,7 @@ namespace SelfBulletting.Gameplay.Levels
         [SerializeField] private Rect _field = new Rect(0f, 0f, 12f, 24f);
 
         private readonly Dictionary<Collider, Obstacle> _obstacles = new Dictionary<Collider, Obstacle>();
+        private readonly Dictionary<Collider, ElectricShield> _shields = new Dictionary<Collider, ElectricShield>();
 
         /// <summary>Ground point under the ball at start.</summary>
         public Vector3 StartPoint => _start.position;
@@ -55,6 +58,32 @@ namespace SelfBulletting.Gameplay.Levels
             }
 
             return _obstacles.TryGetValue(collider, out obstacle);
+        }
+
+        /// <summary>Takes a fire out of the level before the round starts: a shield stands on it.</summary>
+        public void RemoveObstacle(Obstacle obstacle)
+        {
+            _obstacles.Remove(obstacle.Collider);
+
+            // Deactivated first: the physics forgets it at once, Destroy only at the end of the frame.
+            obstacle.gameObject.SetActive(false);
+            Destroy(obstacle.gameObject);
+        }
+
+        public void AddShield(ElectricShield shield)
+        {
+            _shields[shield.Collider] = shield;
+        }
+
+        public bool TryGetShield(Collider collider, out ElectricShield shield)
+        {
+            if (collider == null)
+            {
+                shield = null;
+                return false;
+            }
+
+            return _shields.TryGetValue(collider, out shield);
         }
 
         /// <summary>The smooth path through the waypoints; straight when the level has none.</summary>

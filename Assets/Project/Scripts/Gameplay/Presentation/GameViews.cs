@@ -6,7 +6,7 @@ namespace SelfBulletting.Gameplay.Presentation
     public sealed class GameViews
     {
         public GameViews(IBallView ball, IShotView shot, IPathView path, IAimView aim, IScoreView score, IDoorView door,
-            IBallHealthView health, ILevelView level, ILobAimView lobAim, IHoseView hose)
+            IBallHealthView health, ILevelView level, ILobAimView lobAim, IHoseView hose, IShockView shock)
         {
             Ball = ball;
             Shot = shot;
@@ -18,6 +18,7 @@ namespace SelfBulletting.Gameplay.Presentation
             Level = level;
             LobAim = lobAim;
             Hose = hose;
+            Shock = shock;
         }
 
         public IBallView Ball { get; }
@@ -30,5 +31,6 @@ namespace SelfBulletting.Gameplay.Presentation
         public ILevelView Level { get; }
         public ILobAimView LobAim { get; }
         public IHoseView Hose { get; }
+        public IShockView Shock { get; }
     }
 }

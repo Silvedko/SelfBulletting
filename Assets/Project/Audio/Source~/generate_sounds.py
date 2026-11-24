@@ -407,6 +407,46 @@ def hose_stream():
     return 0.7 * spray * turbulence * flutter + 0.35 * rush * turbulence + 0.12 * droplets
 
 
+SHOCK_SECONDS = 0.38
+SHOCK_SEED = 23
+SHOCK_SPARKS = 14
+SHOCK_HUM_HZ = 110
+
+
+def electric_buzz(t, frequency_hz):
+    """Harsh mains-like buzz: a band-limited sawtooth (every harmonic under the limit) with a slight pitch sag."""
+    sag = 1 - 0.08 * np.clip(t / t[-1], 0.0, 1.0)
+    phase = 2 * np.pi * np.cumsum(frequency_hz * sag) / SAMPLE_RATE
+    harmonic_count = int(HARMONIC_LIMIT_HZ // frequency_hz)
+    return sum(np.sin(harmonic * phase) / harmonic for harmonic in range(1, harmonic_count + 1))
+
+
+def shock():
+    """An electric shield shocks the ball (SoundId.Shock): a sharp crack of the discharge, a fizz of sparks that
+    thins out and a short electric hum under it, choked by the crackle.
+
+    Uses only its own RNG and is generated last, so every other clip stays byte-identical."""
+    rng = np.random.default_rng(SHOCK_SEED)
+    t = timeline(SHOCK_SECONDS)
+
+    crack = band_noise(len(t), 1200, 9500, rng) * decay(t, 0.0003, 0.006)
+    snap = sweep(1800, 300, t, 0.012) * decay(t, 0.0003, 0.008)
+    fizz = band_noise(len(t), 3000, 9500, rng) * (0.5 + 0.5 * flutter(len(t), 120, rng)) * decay(t, 0.002, 0.06)
+
+    sparks = np.zeros(len(t))
+    spark_t = timeline(0.01)
+    for start in np.sort(rng.exponential(0.07, SHOCK_SPARKS)):
+        if start < SHOCK_SECONDS - 0.02:
+            click = band_noise(len(spark_t), 2500, 9000, rng) * decay(spark_t, 0.0002, 0.0018)
+            place(sparks, click * rng.uniform(0.4, 1.0) * np.exp(-start / 0.12), start)
+
+    # The hum stutters with the arc: it drops out for a few milliseconds at random.
+    stutter = np.clip(0.75 + 0.6 * flutter(len(t), 60, rng), 0.0, 1.0)
+    hum = electric_buzz(t, SHOCK_HUM_HZ) * stutter * decay(t, 0.004, 0.1)
+
+    return saturate(0.9 * crack + 0.45 * snap + 0.35 * fizz + 0.6 * sparks + 0.3 * hum, 1.8)
+
+
 SOUNDS = {
     "UiClick": (ui_click, False),
     "AimCharge": (aim_charge, True),
@@ -423,6 +463,7 @@ SOUNDS = {
     "ComboBig": (combo_big, False),
     "ComboHuge": (combo_huge, False),
     "HoseStream": (hose_stream, True),
+    "Shock": (shock, False),
 }
 
 
