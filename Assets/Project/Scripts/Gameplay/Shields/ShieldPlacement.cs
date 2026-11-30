@@ -14,6 +14,7 @@ namespace SelfBulletting.Gameplay.Shields
     {
         private const int AttemptsPerShield = 200;
         private const float FullTurnDegrees = 360f;
+        private const float TangentStep = 0.1f;
         private const uint FnvOffset = 2166136261;
         private const uint FnvPrime = 16777619;
 
@@ -60,8 +61,7 @@ namespace SelfBulletting.Gameplay.Shields
             {
                 for (int attempt = 0; attempt < AttemptsPerShield; attempt++)
                 {
-                    var position = new Vector3(
-                        Lerp(_field.xMin, _field.xMax, random), groundHeight, Lerp(_field.yMin, _field.yMax, random));
+                    Vector3 position = PickNearPath(random, groundHeight);
                     float yaw = (float)random.NextDouble() * FullTurnDegrees;
 
                     if (IsFree(position, results))
@@ -73,6 +73,22 @@ namespace SelfBulletting.Gameplay.Shields
             }
 
             return results.Count;
+        }
+
+        /// <summary>A spot beside the path: the nearest it may stand plus up to PathReach more, on a random side.</summary>
+        private Vector3 PickNearPath(System.Random random, float groundHeight)
+        {
+            float distance = (float)random.NextDouble() * _path.Length;
+            Vector3 center = _path.GetPoint(distance);
+            Vector3 ahead = _path.GetPoint(distance + TangentStep) - _path.GetPoint(distance - TangentStep);
+            var tangent = new Vector2(ahead.x, ahead.z);
+            tangent = tangent.sqrMagnitude > Mathf.Epsilon ? tangent.normalized : Vector2.up;
+
+            float nearest = _ballRadius + _settings.PathClearance + _footprintRadius;
+            float offset = nearest + (float)random.NextDouble() * _settings.PathReach;
+            float side = random.NextDouble() < 0.5 ? -1f : 1f;
+            var normal = new Vector2(-tangent.y, tangent.x) * (side * offset);
+            return new Vector3(center.x + normal.x, groundHeight, center.z + normal.y);
         }
 
         private bool IsFree(Vector3 position, List<Pose> placed)

@@ -11,6 +11,7 @@ namespace SelfBulletting.Configs
     [Serializable]
     public sealed class ElectricShieldSettings
     {
+        private const float DefaultPathReach = 1.5f;
         private const int DefaultVibrationMs = 60;
         private const float DefaultVibrationMinIntervalSeconds = 0.25f;
 
@@ -22,6 +23,9 @@ namespace SelfBulletting.Configs
 
         [Tooltip("Gap between a shield and the strip of the full-size ball along the path, meters.")]
         [SerializeField, Min(0f)] private float _pathClearance = 0.5f;
+
+        [Tooltip("How much farther than the clearance a shield may stand from the path, meters: small = close to the path.")]
+        [SerializeField, Min(0f)] private float _pathReach = DefaultPathReach;
 
         [Tooltip("No shield closer than this to the start or the finish, meters.")]
         [SerializeField, Min(0f)] private float _endClearRadius = 2.5f;
@@ -42,8 +46,9 @@ namespace SelfBulletting.Configs
 
         public ElectricShieldSettings(int count, float damagePercent, float pathClearance, float endClearRadius,
             float spacing, int vibrationMs = DefaultVibrationMs,
-            float vibrationMinIntervalSeconds = DefaultVibrationMinIntervalSeconds)
+            float vibrationMinIntervalSeconds = DefaultVibrationMinIntervalSeconds, float pathReach = DefaultPathReach)
         {
+            _pathReach = pathReach;
             _count = count;
             _damagePercent = damagePercent;
             _pathClearance = pathClearance;
@@ -60,6 +65,7 @@ namespace SelfBulletting.Configs
         public int Count => _count;
         public float DamagePercent => _damagePercent;
         public float PathClearance => _pathClearance;
+        public float PathReach => _pathReach;
         public float EndClearRadius => _endClearRadius;
         public float Spacing => _spacing;
         public int VibrationMs => _vibrationMs;
@@ -71,6 +77,7 @@ namespace SelfBulletting.Configs
             _count = Mathf.Max(0, _count);
             _damagePercent = Mathf.Clamp(_damagePercent, 0f, 100f);
             _pathClearance = Mathf.Max(0f, _pathClearance);
+            _pathReach = Mathf.Max(0f, _pathReach);
             _endClearRadius = Mathf.Max(0f, _endClearRadius);
             _spacing = Mathf.Max(0f, _spacing);
             _vibrationMs = Mathf.Max(0, _vibrationMs);
